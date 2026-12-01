@@ -545,3 +545,18 @@ def test_12v_battery_created_when_reported() -> None:
 
 def test_unknown_entity_key_is_created() -> None:
     assert util.entity_supported("something_new", set(), {"odometer": {}})
+
+
+def test_auth_data_changes_only_returns_what_differs():
+    stored = {"email": "user@example.com", "access_token": "old", "expires_at": 1.0, "hidas_ident": "id"}
+    current = {"access_token": "new", "expires_at": 2.0, "hidas_ident": "id"}
+    assert util.auth_data_changes(stored, current) == {"access_token": "new", "expires_at": 2.0}
+
+
+def test_auth_data_changes_empty_when_already_saved():
+    stored = {"access_token": "tok", "expires_at": 1.0, "email": "user@example.com"}
+    assert util.auth_data_changes(stored, {"access_token": "tok", "expires_at": 1.0}) == {}
+
+
+def test_auth_data_changes_includes_keys_missing_from_entry():
+    assert util.auth_data_changes({}, {"hidas_ident": "id"}) == {"hidas_ident": "id"}

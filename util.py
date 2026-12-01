@@ -22,6 +22,15 @@ def clean_value(value: Any) -> Any:
     return None if is_missing(value) else value
 
 
+def auth_data_changes(stored: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
+    """The sign-in values in current (the API's export_auth_data) that differ from stored.
+
+    Empty when the config entry already holds them. Used to save a new token after the API
+    signs in again, so a restart does not start from a token Honda already rejected.
+    """
+    return {key: value for key, value in current.items() if stored.get(key) != value}
+
+
 def get_path(data: dict[str, Any], path: str, default: Any = None) -> Any:
     cur: Any = data
     for part in path.split("."):
