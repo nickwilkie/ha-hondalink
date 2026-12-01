@@ -45,7 +45,7 @@ from .const import (
     SERVICE_REMOTE_START,
 )
 from .coordinator import HondaLinkDataUpdateCoordinator
-from .util import REMOTE_START_CLIMATE_OPTIONS, REMOTE_START_MAX_MINUTES, feature_ids
+from .util import REMOTE_START_CLIMATE_OPTIONS, REMOTE_START_MAX_MINUTES, auth_data_changes, feature_ids
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -138,9 +138,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     await api.async_ensure_login()
 
-    auth_data = api.export_auth_data()
-    if any(data.get(key) != value for key, value in auth_data.items()):
-        hass.config_entries.async_update_entry(entry, data={**data, **auth_data})
+    if auth_changes := auth_data_changes(data, api.export_auth_data()):
+        hass.config_entries.async_update_entry(entry, data={**data, **auth_changes})
 
     features = await _async_load_features(hass, entry, api)
 

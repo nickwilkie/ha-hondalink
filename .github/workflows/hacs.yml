@@ -12,3 +12,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+          # Installed as a custom repository, not listed in the HACS default store, so the
+          # store-listing checks for repository settings don't apply (issues are off here).
+          ignore: "issues topics"

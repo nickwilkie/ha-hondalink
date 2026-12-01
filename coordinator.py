@@ -24,6 +24,7 @@ from .const import (
 )
 from .util import (
     CLIMATE_OFF,
+    auth_data_changes,
     enrollment_status,
     open_recalls,
     recall_campaigns,
@@ -43,6 +44,7 @@ _LOGGER = logging.getLogger(__name__)
 class HondaLinkDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, api: HondaLinkAPI) -> None:
         self.api = api
+        self._entry = entry
         self.vin = entry.data[CONF_VIN]
         self.enrollment_status: str | None = None
         self.open_recalls: int | None = None
@@ -67,9 +69,18 @@ class HondaLinkDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data = await self.api.async_get_dashboard_latest(self.vin)
         except HondaLinkError as err:
             raise UpdateFailed(str(err)) from err
+        finally:
+            # The API signs in again when Honda rejects the token (also for commands, which
+            # are followed by a refresh). Save the new one even if this update failed after it.
+            self._async_save_auth_data()
         await self._async_check_enrollment()
         await self._async_check_recalls()
         return data
+
+    @callback
+    def _async_save_auth_data(self) -> None:
+        if changes := auth_data_changes(dict(self._entry.data), self.api.export_auth_data()):
+            self.hass.config_entries.async_update_entry(self._entry, data={**self._entry.data, **changes})
 
     def _due(self, check: str, interval: timedelta) -> bool:
         # Slow-changing data is checked every few hours rather than on every poll.
