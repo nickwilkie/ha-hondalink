@@ -485,9 +485,17 @@ class HondaLinkAPI:
         await self.async_ensure_login()
         url = f"{API_BASE}{path}"
         headers = self._api_headers()
-        data = await self._send(method, url, headers=headers, json_body=json_body)
+        try:
+            data = await self._send(method, url, headers=headers, json_body=json_body)
+            error_code = str((data.get("Header") or {}).get("ErrorCode") or "")
+        except HondaLinkAuthError:
+            # Honda answers a session it no longer accepts (revoked before its expiry)
+            # with HTTP 401, which _send raises. Sign in again once, as for a 401 in
+            # the reply body; without this the stored token is retried forever.
+            if not retry:
+                raise
+            error_code = "401"
 
-        error_code = str((data.get("Header") or {}).get("ErrorCode") or "")
         if retry and error_code == "401":
             self.access_token = None
             await self.async_login()
